@@ -1,24 +1,24 @@
 package com.acme.clients;
 
-import com.acme.LoginRequest;
-import com.acme.LoginResponse;
-import com.acme.UBSendApiClient;
-import com.acme.config.ExternalApiProperties;
+import com.acme.dtos.LoginRequest;
+import com.acme.dtos.LoginResponse;
+import com.acme.models.ParcelShop;
 import com.acme.models.ParcelShopResponse;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+
+import java.util.List;
 
 @Component
 public class UBSendClient implements UBSendApiClient{
 
     private final RestClient restClient;
-    private final ExternalApiProperties properties;
 
-    public UBSendClient (@Qualifier("externalApiRestClient")RestClient restClient, ExternalApiProperties properties) {
+    public UBSendClient (@Qualifier("externalApiRestClient")RestClient restClient) {
         this.restClient = restClient;
-        this.properties = properties;
     }
 
     @Override
@@ -28,14 +28,13 @@ public class UBSendClient implements UBSendApiClient{
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
                 .body(loginRequest)
-                .header("ClientId", properties.clientId())
                 .retrieve()
                 .body(LoginResponse.class);
     }
 
     @Override
     public ParcelShopResponse getParcelShops(String accessToken) {
-        return restClient.get()
+        var shops = restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/v1/parcel-shops/parcel-shops")
                         .queryParam("carrier", "CORREOS")
@@ -45,6 +44,8 @@ public class UBSendClient implements UBSendApiClient{
                 .accept(MediaType.APPLICATION_JSON)
                 .headers(headers -> headers.setBearerAuth(accessToken))
                 .retrieve()
-                .body(ParcelShopResponse.class);
+                .body(new ParameterizedTypeReference<List<ParcelShop>>() {});
+
+        return new ParcelShopResponse(shops);
     }
 }

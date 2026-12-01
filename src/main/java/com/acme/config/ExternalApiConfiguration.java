@@ -11,6 +11,7 @@ public class ExternalApiConfiguration {
     public RestClient externalApiRestClient(ExternalApiProperties properties) {
         return RestClient.builder()
                 .baseUrl(properties.baseUrl())
+                .defaultHeader("ClientId", properties.clientId())
                 .build();
     }
 }

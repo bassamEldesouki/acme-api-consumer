@@ -1,15 +1,15 @@
 package com.acme.clients;
 
-import com.acme.LoginRequest;
-import com.acme.LoginResponse;
+import com.acme.dtos.LoginRequest;
+import com.acme.dtos.LoginResponse;
 import com.acme.config.ExternalApiProperties;
+import com.acme.config.ExternalApiConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
@@ -23,18 +23,20 @@ class UBSendClientTest {
         // ARRANGE
         var properties = new ExternalApiProperties(
                 "https://testing.test",
-                "15342"
-        );
-
-        var builder = RestClient.builder()
-                .baseUrl(properties.baseUrl());
-
-        var server = MockRestServiceServer.bindTo(builder).build();
-        var client = new UBSendClient(builder.build(), properties);
-
-        var request = new LoginRequest(
+                "15342",
                 "test@testing.com",
                 "some-password"
+        );
+
+        var builder = new ExternalApiConfiguration()
+                .externalApiRestClient(properties).mutate();
+
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var client = new UBSendClient(builder.build());
+
+        var request = new LoginRequest(
+                properties.username(),
+                properties.password()
         );
 
         server.expect(requestTo("https://testing.test/v1/auth/login"))
@@ -69,14 +71,16 @@ class UBSendClientTest {
         // ARRANGE
         var properties = new ExternalApiProperties(
                 "https://testing.test",
-                "15342"
+                "15342",
+                "test@testing.com",
+                "some-password"
         );
 
-        var builder = RestClient.builder()
-                .baseUrl(properties.baseUrl());
+        var builder = new ExternalApiConfiguration()
+                .externalApiRestClient(properties).mutate();
 
         var server = MockRestServiceServer.bindTo(builder).build();
-        var client = new UBSendClient(builder.build(), properties);
+        var client = new UBSendClient(builder.build());
 
         var request = new LoginRequest(
                 "test@testing.com",
@@ -99,23 +103,25 @@ class UBSendClientTest {
         // ARRANGE
         var properties = new ExternalApiProperties(
                 "https://testing.test",
-                "15342"
+                "15342",
+                "test@testing.com",
+                "some-password"
         );
 
-        var builder = RestClient.builder()
-                .baseUrl(properties.baseUrl());
+        var builder = new ExternalApiConfiguration()
+                .externalApiRestClient(properties).mutate();
 
         var server = MockRestServiceServer.bindTo(builder).build();
-        var client = new UBSendClient(builder.build(), properties);
+        var client = new UBSendClient(builder.build());
 
         server.expect(requestTo(
                         "https://testing.test/v1/parcel-shops/parcel-shops"
                                 + "?carrier=CORREOS&country=ES&limit=10"))
                 .andExpect(method(HttpMethod.GET))
+                .andExpect(header("ClientId", "15342"))
                 .andExpect(header("Authorization", "Bearer fake-token"))
                 .andRespond(withSuccess("""
-                    {
-                      "parcelShops": [
+                      [
                         {
                           "id": "shop-123",
                           "name": "Madrid shop",
@@ -131,7 +137,6 @@ class UBSendClientTest {
                           ]
                         }
                       ]
-                    }
                     """, MediaType.APPLICATION_JSON));
 
         // ACT

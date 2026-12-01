@@ -1,13 +1,23 @@
 package com.acme;
 
+import com.acme.services.ParcelShopService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-@SpringBootTest
+import static org.mockito.Mockito.verify;
+
+@SpringBootTest(properties = {
+		"external-api.username=test@example.com",
+		"external-api.password=fake-password"
+})
 class AcmeApiConsumerApplicationTests {
 
-	@Test
-	void contextLoads() {
-	}
+	@MockitoBean
+	private ParcelShopService service;
 
+	@Test
+	void shouldInvokeImportOnStartup() {
+		verify(service).importParcelShops();
+	}
 }
