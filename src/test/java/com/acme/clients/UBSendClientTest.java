@@ -93,4 +93,67 @@ class UBSendClientTest {
 
         server.verify();
     }
+
+    @Test
+    void shouldFetchParcelShops() {
+        // ARRANGE
+        var properties = new ExternalApiProperties(
+                "https://testing.test",
+                "15342"
+        );
+
+        var builder = RestClient.builder()
+                .baseUrl(properties.baseUrl());
+
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var client = new UBSendClient(builder.build(), properties);
+
+        server.expect(requestTo(
+                        "https://testing.test/v1/parcel-shops/parcel-shops"
+                                + "?carrier=CORREOS&country=ES&limit=10"))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header("Authorization", "Bearer fake-token"))
+                .andRespond(withSuccess("""
+                    {
+                      "parcelShops": [
+                        {
+                          "id": "shop-123",
+                          "name": "Madrid shop",
+                          "carrier": "CORREOS",
+                          "country": "ES",
+                          "openingTimes": [
+                            {
+                              "day": 1,
+                              "from": "09:00",
+                              "to": "17:00",
+                              "closedDuring": ""
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                    """, MediaType.APPLICATION_JSON));
+
+        // ACT
+        var response = client.getParcelShops("fake-token");
+
+        // ASSERT
+        assertThat(response).isNotNull();
+        assertThat(response.getParcelShops()).hasSize(1);
+
+        var shop = response.getParcelShops().getFirst();
+        assertThat(shop.getId()).isEqualTo("shop-123");
+        assertThat(shop.getName()).isEqualTo("Madrid shop");
+        assertThat(shop.getCarrier()).isEqualTo("CORREOS");
+        assertThat(shop.getCountry()).isEqualTo("ES");
+
+        assertThat(shop.getOpeningTimes()).hasSize(1);
+
+        var openingTime = shop.getOpeningTimes().getFirst();
+        assertThat(openingTime.getDay()).isEqualTo(1);
+        assertThat(openingTime.getFrom()).isEqualTo("09:00");
+        assertThat(openingTime.getTo()).isEqualTo("17:00");
+
+        server.verify();
+    }
 }

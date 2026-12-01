@@ -4,6 +4,7 @@ import com.acme.LoginRequest;
 import com.acme.LoginResponse;
 import com.acme.UBSendApiClient;
 import com.acme.config.ExternalApiProperties;
+import com.acme.models.ParcelShopResponse;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,7 @@ public class UBSendClient implements UBSendApiClient{
         this.properties = properties;
     }
 
+    @Override
     public LoginResponse login(LoginRequest loginRequest) {
         return restClient.post()
                 .uri("v1/auth/login")
@@ -29,5 +31,20 @@ public class UBSendClient implements UBSendApiClient{
                 .header("ClientId", properties.clientId())
                 .retrieve()
                 .body(LoginResponse.class);
+    }
+
+    @Override
+    public ParcelShopResponse getParcelShops(String accessToken) {
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/v1/parcel-shops/parcel-shops")
+                        .queryParam("carrier", "CORREOS")
+                        .queryParam("country", "ES")
+                        .queryParam("limit", 10)
+                        .build())
+                .accept(MediaType.APPLICATION_JSON)
+                .headers(headers -> headers.setBearerAuth(accessToken))
+                .retrieve()
+                .body(ParcelShopResponse.class);
     }
 }
